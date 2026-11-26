@@ -21,6 +21,14 @@ This is the single source of truth for building INSIDE: if something is not deci
 | Date | Version | Change | By |
 | --- | --- | --- | --- |
 | 2026-11-25 | 0.1 | First full version | Luka + Claude |
+| 2026-11-26 | 0.2 | Astro 7 instead of Astro 6 (Part 6.1, 19.1, 19.3) | Luka + Claude |
+| 2026-11-26 | 0.2 | Hosting moves from Cloudflare (Pages + R2) to GitHub Pages; models live in the repo under `public/models/`, no Git LFS; no preview links (Parts 6, 8.7, 8.10, 13.4, 15.1, 16, 17, 18.4, 19.1) | Luka + Claude |
+| 2026-11-26 | 0.2 | Content Security Policy moves from the `_headers` file to a `<meta>` tag written by Astro into every page (Part 16.7) | Luka + Claude |
+| 2026-11-26 | 0.2 | Privacy: the host (GitHub Pages) logs visitor IP addresses for security (Part 16) | Luka + Claude |
+| 2026-11-26 | 0.2 | Fonts: JetBrains Mono dropped (over the 80 KB budget); Inter only, numbers use `tabular-nums`; one subset file (Part 5.2, 13.1) | Luka + Claude |
+| 2026-11-26 | 0.2 | New risk: GitHub Pages size and bandwidth limits (Part 21) | Luka + Claude |
+| 2026-11-26 | 0.2 | Phase 0 gate is now "deploys to GitHub Pages when merged to main" (Part 19.1) | Luka + Claude |
+| 2026-11-26 | 0.2 | npm package reasons are logged in `docs/CHANGELOG.md` (Part 2) | Luka + Claude |
 
 ## Part 1 — Product vision and scope
 
@@ -96,7 +104,7 @@ These 15 rules win every argument; if a later Part seems to disagree with one of
 
 - Read Part 2 at the start of every session.
 - Work in small steps: one feature or one object per branch, with a short plan before code.
-- Never add a new npm package without one line in the change log saying why.
+- Never add a new npm package without one line in the change log (`docs/CHANGELOG.md`) saying why.
 - TypeScript strict mode is on. No `any` unless commented with a reason.
 - All checks in Part 18 must pass before a merge.
 - If a decision is not covered here, stop, propose it, and add it to this document once Luka agrees.
@@ -132,6 +140,7 @@ The site has 6 page types; every object lives at one flat, permanent URL: `/expl
   - `?layer=2` opens with layers peeled down to layer 2.
   - `?mode=explode` or `?mode=cut` opens in that mode.
 - Unknown parameters are ignored, never an error.
+- **Base path (GitHub Pages, Part 17).** The site is served from `https://lukamontessori-rgb.github.io/INSIDE/`, so every path in this book is relative to that base: `/explore/jet-engine` is really `/INSIDE/explore/jet-engine/`. GitHub Pages serves each page as a folder, so page URLs end with a slash. Code MUST build every internal URL with `withBase()` from `src/lib/paths.ts`; a test checks the built site (Part 18.1).
 
 ### Worlds at launch
 
@@ -308,8 +317,9 @@ Flow colours (Run tool): air #4FA3FF, fuel #FF8A3D, exhaust #9AA3AE, electricity
 
 ### 5.2 Typography
 
-- **Inter** for everything (open licence, SIL OFL). **JetBrains Mono** for numbers in key-fact tables.
-- Fonts are self-hosted as WOFF2, subset to Latin + Latin Extended (needed later for Slovenian č, š, ž). Never load fonts from Google's servers: a Munich court fined a site in 2022 for sending visitors' IP addresses to Google this way.
+- **Inter** for everything (open licence, SIL OFL), including numbers: key-fact tables and other numbers use `font-variant-numeric: tabular-nums` so digits line up. (JetBrains Mono was dropped in v0.2: Inter + JetBrains Mono with Latin Extended came to about 190 KB in 4 files, far over the Part 13.1 font budget.)
+- Fonts are self-hosted as WOFF2. Never load fonts from Google's servers: a Munich court fined a site in 2022 for sending visitors' IP addresses to Google this way.
+- The one font file, `src/assets/fonts/inter-var-latin.woff2` (about 27 KB), is made by `scripts/build-fonts.py` from the official Inter release: a variable font with weights 400–700, Basic Latin + Latin-1 + the extra letters Slovenian needs (č, š, ž, ć, đ) + a few symbols (– — € → ≈ ≤ ≥ −). It keeps the `tnum` feature. If a page needs a character outside this set, add it to the script and rebuild; never add a second font file without checking the budget. Astro's built-in fonts feature (`local` provider) loads it and adds a size-matched fallback so text does not jump when the font arrives.
 - Type scale (px): 12, 14, 16, 18, 22, 28, 36, 48. Body text is never below 16 px. Line height 1.5 for body, 1.2 for headings. Lines of body text are at most 70 characters wide.
 
 ### 5.3 Spacing, shape, size
@@ -361,29 +371,30 @@ With reduced motion on: no auto-turn, camera jumps instead of flying, explode an
 
 INSIDE is a static Astro site where each object page contains one React "island" — the 3D explorer, built with three.js through React Three Fiber — and everything else is plain HTML.
 
-**Text ships as HTML; models load from R2**
+**Text ships as HTML; models load from the same site**
 
 ```
 1 · Source (GitHub repo)
     Object JSON — parts, layers, tour, quiz, sources
     Model sources — build123d scripts, .blend files, licences
+    Built models — public/models/<slug>/<version>/<slug>.glb
         │                                   │
-2 · Build (on every push)
-    Astro build — Zod checks every JSON,    Asset pipeline — .glb with Meshopt + KTX2,
-    writes static HTML                      size checks
+2 · Build (on every push to main)
+    Astro build — Zod checks every JSON,    Asset pipeline (run locally) — .glb with
+    writes static HTML                      Meshopt + KTX2, size checks
         │                                   │
-3 · Hosting (Cloudflare)
-    Cloudflare Pages — HTML, CSS, JS,       R2 bucket — compressed .glb models,
-    poster images                           cached for a year
+3 · Hosting (GitHub Pages)
+    https://lukamontessori-rgb.github.io/INSIDE/ — HTML, CSS, JS,
+    poster images and the .glb models, all from one static site
         │                                   │
 4 · Visitor's browser
     Static page — article, sources,         Explorer island — React + three.js, state synced
-    credits; works and ranks without 3D     to the URL; loads its .glb model from R2
+    credits; works and ranks without 3D     to the URL; loads its .glb model from /INSIDE/models/
 ```
 
 *INSIDE architecture · source to browser in 4 steps*
 
-Text and JavaScript go through Cloudflare Pages; the heavy 3D files go through R2, so pages stay fast and every model stays under the 25 MiB per-file limit.
+Everything — text, JavaScript and the 3D files — is one static site on GitHub Pages. Models are small (Part 13.2 budgets), so they are committed as normal git files; Git LFS is NOT used, because LFS checkouts in GitHub Actions use up the free LFS bandwidth. (Replaced in v0.2: Cloudflare Pages for the site + R2 for the models.)
 
 ### 6.1 The stack
 
@@ -391,9 +402,9 @@ Pin exact versions in `package.json` at project start and upgrade on purpose, on
 
 | Layer | Choice | Version (Nov 2026) | Why |
 | --- | --- | --- | --- |
-| Runtime | Node.js | 24 LTS | Supported to April 2028; Astro 6 needs Node 22 or newer |
-| Package manager | pnpm | latest | Fast, strict about dependencies |
-| Site framework | [Astro](https://astro.build/blog/astro-6) | 6.x, `output: 'static'` | Ships plain HTML by default and only loads JavaScript for interactive islands; built-in self-hosted fonts and Content Security Policy |
+| Runtime | Node.js | 24 LTS (`.nvmrc`) | Supported to April 2028; Astro 7 needs Node 22.23.4 or newer |
+| Package manager | pnpm | 10.x, pinned in `packageManager` | Fast, strict about dependencies |
+| Site framework | Astro (+ `@astrojs/react`) | 7.x, exact version pinned, `output: 'static'` | Ships plain HTML by default and only loads JavaScript for interactive islands; built-in self-hosted fonts and Content Security Policy. (Was 6.x in v0.1; [Astro 6 release](https://astro.build/blog/astro-6).) |
 | Viewer UI | React | 19.x | Needed by React Three Fiber; used only inside the explorer island |
 | 3D engine | three.js | latest r18x, pinned | The standard web 3D library; huge community |
 | React for 3D | @react-three/fiber | 9.x | React 19 pairs with fiber 9; never mix version lines |
@@ -403,9 +414,11 @@ Pin exact versions in `package.json` at project start and upgrade on purpose, on
 | State | zustand | 5.x | Small shared store for viewer state |
 | Data checking | Zod (via `astro/zod`) | 4.x | Every object JSON is validated at build time |
 | Styling | Plain CSS with Part 5 tokens + CSS modules | — | No extra build tools; tokens used directly |
-| Tests | Vitest, Playwright, axe-core, Lighthouse CI | latest | Part 18 |
-| Asset tools | glTF-transform CLI, KTX-Software, Blender, build123d | latest | Part 8 |
-| Hosting | Cloudflare Pages (site) + R2 (3D files) | — | Part 17 |
+| Type checking | TypeScript, `@astrojs/check`, `@types/react`, `@types/react-dom` | TypeScript 6.0.x | `astro check` type-checks `.astro` files; TypeScript 7 is not yet supported by typescript-eslint or `astro check` |
+| Linting | ESLint, typescript-eslint, eslint-plugin-astro | latest | Part 18.1 "Types and lint" |
+| Tests | Vitest, Playwright, axe-core (`@axe-core/playwright`), Lighthouse CI (`@lhci/cli`) | latest | Part 18 |
+| Asset tools | glTF-transform CLI, KTX-Software, Blender, build123d; Python fonttools for the font subset (Part 5.2) | latest | Part 8; not part of the site build |
+| Hosting | GitHub Pages, deployed by GitHub Actions with `withastro/action` | — | Part 17 (was Cloudflare Pages + R2 in v0.1) |
 
 **Renderer decision:** use `WebGLRenderer` (WebGL 2) at launch. three.js's WebGPU renderer is ready for production, but React Three Fiber's first-class WebGPU support (v10) was still in alpha in January 2026, and WebGL 2 works on every target device. Re-check this decision every 6 months.
 
@@ -433,10 +446,14 @@ inside/
   public/posters/<slug>.webp
   scripts/                 # Asset pipeline + checks (Part 8, Part 18)
   tests/                   # Vitest + Playwright
-  docs/                    # Copy of this rule book + change log
+  public/models/<slug>/<version>/<slug>.glb   # Published 3D files (Part 8.10), normal git files
+  src/assets/fonts/        # The one subset font file + its licence (Part 5.2)
+  src/lib/paths.ts         # withBase(): every internal URL goes through it (Part 3)
+  .github/workflows/       # ci.yml (pull requests), deploy.yml (GitHub Pages, push to main)
+  docs/                    # This rule book (RULEBOOK.md) + package change log (CHANGELOG.md)
 ```
 
-3D files (`.glb`) are NOT in `public/`. They are uploaded to R2 and served from `assets.<domain>/models/<slug>/<version>/<slug>.glb` (Part 17).
+3D files (`.glb`) live in `public/models/<slug>/<version>/` and are deployed with the site to `https://lukamontessori-rgb.github.io/INSIDE/models/<slug>/<version>/<slug>.glb` (Part 17). They are normal git files: never Git LFS. (Replaced in v0.2: uploaded to R2 and served from `assets.<domain>`.)
 
 ### 6.3 How the explorer works inside
 
@@ -457,6 +474,7 @@ inside/
 - UI components never touch three.js objects; they only read and write the store.
 - All browser storage access is wrapped in try/catch and has a default when storage is blocked.
 - No server code. If a feature needs one, write the reason in the change log first (Golden rule 14).
+- Every internal link and asset URL (pages, images, fonts, models) goes through `withBase()` in `src/lib/paths.ts`, so the site works under the `/INSIDE/` base path. Never write a hard-coded `/...` path in a page or component.
 
 ## Part 7 — Content data model
 
@@ -481,7 +499,7 @@ interface ObjectDoc {
   reviewers: { name: string; role: string }[];   // e.g. physics teacher
 
   model: {
-    url: string;             // R2 URL with version folder
+    url: string;             // site path with version folder: /models/<slug>/<version>/<slug>.glb (no base; the viewer adds it with withBase())
     bytes: number; sha256: string; triangles: number;
     realSizeMeters: Vec3;    // real-world width, height, depth
     creditIds: Id[];         // every asset used (see credits)
@@ -666,7 +684,7 @@ Format glTF Binary (`.glb`) • +Y Up on • Apply Modifiers on • Include: sel
 
 ### 8.7 Optimisation pipeline
 
-`scripts/build-model.ts <slug>` runs these steps with [glTF Transform](https://gltf-transform.dev/cli) and writes `dist-models/<slug>/<version>/`:
+`scripts/build-model.ts <slug>` runs these steps with [glTF Transform](https://gltf-transform.dev/cli) and writes `public/models/<slug>/<version>/` (committed as normal git files, never Git LFS):
 
 1. `inspect` → saves a report (triangles, draw calls, textures, size).
 2. `dedup`, `prune`, `weld` → remove duplicate and unused data.
@@ -674,7 +692,7 @@ Format glTF Binary (`.glb`) • +Y Up on • Apply Modifiers on • Include: sel
 4. `meshopt` compression (also compresses animation).
 5. Textures: `etc1s` for colour, `uastc` for normal maps.
 6. If the desktop file is over 8 MB: also build `<slug>.mobile.glb` with textures at half size and simplified non-key parts.
-7. Run the check script (8.8). If it fails, nothing is uploaded.
+7. Run the check script (8.8). If it fails, nothing is written to `public/models/` and nothing is committed.
 
 ### 8.8 Check script (`scripts/check-model.ts`)
 
@@ -694,7 +712,7 @@ A Playwright script opens each object at its start camera, renders 1600 × 1200,
 
 ### 8.10 Versions
 
-Every published model lives at `/models/<slug>/<contentVersion>/`. Published files are never overwritten (they are cached for a year); a change means a new version folder and an updated `model.url` in the JSON.
+Every published model lives at `/models/<slug>/<contentVersion>/` (inside `public/`, so under the `/INSIDE/` base on the live site). Published files are never overwritten or deleted, because shared links and caches may still point at them; a change means a new version folder and an updated `model.url` in the JSON. Every kept version counts towards the GitHub Pages 1 GB site limit (Part 21).
 
 ## Part 9 — Model sources and licence rules
 
@@ -941,7 +959,7 @@ Google rates a page "good" at LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1, mea
 | Cumulative Layout Shift | ≤ 0.1 | The canvas area has a fixed size from the first paint |
 | JavaScript outside the explorer | ≤ 50 KB gzipped | Astro ships no JS by default |
 | Explorer island JavaScript | ≤ 350 KB gzipped | Import only the drei helpers we use; no other 3D libraries |
-| Fonts | ≤ 2 files, ≤ 80 KB total | Subset WOFF2, self-hosted |
+| Fonts | ≤ 2 files, ≤ 80 KB total | One subset Inter WOFF2 (about 27 KB), self-hosted (Part 5.2) |
 
 ### 13.2 3D budgets per object
 
@@ -977,12 +995,12 @@ Supported: the latest 2 versions of Chrome, Edge, Firefox and Safari. WebGL 2 is
 3. **Dispose everything** (geometries, materials, textures) when leaving an object page, to avoid memory leaks.
 4. **Handle lost WebGL context:** listen for the event, show the Error state with "Try again", never a frozen or blank canvas.
 5. **Load in order:** poster → page text → explorer JavaScript → model (with progress). Text is readable before any 3D loads.
-6. **Cache:** model files have `Cache-Control: public, max-age=31536000, immutable` because each version has its own URL (Part 8.10).
+6. **Cache:** GitHub Pages sets the cache headers itself (a short cache for every file) and they cannot be changed. Because each model version has its own URL (Part 8.10), browsers never get a stale model; they only re-check with the server after the short cache ends. (Replaced in v0.2: `Cache-Control: public, max-age=31536000, immutable` on model files, which GitHub Pages cannot send.)
 
 ### 13.5 How budgets are checked
 
 - `scripts/check-model.ts` checks file size, triangles, draw calls and texture sizes (Part 8.8).
-- Lighthouse CI runs on every pull request with the mobile profile; a red score blocks the merge.
+- Lighthouse CI runs on every pull request with the mobile profile (`.github/workflows/ci.yml`, against `pnpm preview`); a red score blocks the merge.
 - Before each object launch: manual test on all 5 test devices, with the Safari memory measured on the iPhone 12/13.
 
 ## Part 14 — Accessibility
@@ -1045,8 +1063,8 @@ Search engines and link previews see a complete, static article for every object
 2. One unique `<title>` per page: `"How a jet engine works — explore it in 3D | INSIDE"` (under 60 characters where possible).
 3. `<meta name="description">` = the object's `metaDescription` (max 155 characters, Part 7).
 4. One `h1` = object name. The article uses `h2` for "How it works", "Key numbers", "History", "Questions".
-5. Canonical URL on every page (`/explore/<slug>`, without query parameters, so shared deep links do not create duplicate pages).
-6. `sitemap.xml` generated at build (Astro sitemap integration) and `robots.txt` that allows all pages and points to the sitemap.
+5. Canonical URL on every page (`https://lukamontessori-rgb.github.io/INSIDE/explore/<slug>/`, without query parameters, so shared deep links do not create duplicate pages).
+6. `sitemap.xml` generated at build (Astro sitemap integration). On a GitHub Pages project site, `robots.txt` only counts at the root of `lukamontessori-rgb.github.io`, which this repository does not control, so submit the sitemap in Google Search Console instead. Add `robots.txt` when the site moves to its own domain.
 7. Internal links: each object links to its 3 `related` objects and to its world page.
 8. Structured data (JSON-LD): `Article` plus `LearningResource` (`educationalLevel`, `teaches`, `learningResourceType: "interactive resource"`). FAQ markup is optional only: since August 2023 Google shows FAQ rich results only for well-known, authoritative government and health sites ([Google Search Central](https://developers.google.com/search/blog/2023/08/howto-faq-changes)).
 9. Page speed is part of SEO: Part 13 budgets apply.
@@ -1077,15 +1095,17 @@ One main phrase per object, used naturally in the title, `h1`, intro and descrip
 
 ## Part 16 — Privacy, legal and analytics
 
-INSIDE collects no personal data on purpose, uses no tracking cookies and needs no cookie banner; the only personal data it ever touches is an email someone chooses to send us. This Part is a plan, not legal advice: have it checked once by a Slovenian lawyer or data-protection advisor before launch.
+INSIDE collects no personal data on purpose, uses no tracking cookies and needs no cookie banner; the only personal data it ever touches is an email someone chooses to send us, plus the visitor IP addresses that the host, GitHub Pages, logs for security (16.5). This Part is a plan, not legal advice: have it checked once by a Slovenian lawyer or data-protection advisor before launch.
 
 ### 16.1 Who is responsible
 
 - The site owner (Luka) is the "controller" under GDPR, with a contact email on the About and Privacy pages.
-- If the owner is under 18, accounts and contracts (domain, Cloudflare, any payment service) are opened by a parent or guardian.
+- If the owner is under 18, accounts and contracts (domain, GitHub, any payment service) are opened by a parent or guardian.
 - The supervisory authority to name in the privacy notice is the Information Commissioner of the Republic of Slovenia ([ip-rs.si](https://www.ip-rs.si/en/)), as listed by [CMS](https://cms.law/en/int/expert-guides/cms-expert-guide-to-data-protection-and-cyber-security-laws/slovenia).
 
 ### 16.2 Analytics: Cloudflare Web Analytics
+
+**Status (v0.2):** no analytics script is installed. The site is hosted on GitHub Pages (Part 17), which offers no visitor analytics. Cloudflare Web Analytics can still be added later with its JavaScript snippet on any host; before adding it, decide it here, allow its script and beacon hosts in the Content Security Policy (Part 16.7), and check the 50 KB JavaScript budget (Part 13.1).
 
 | Requirement | Cloudflare Web Analytics |
 | --- | --- |
@@ -1114,81 +1134,90 @@ EU rules on storing things on a visitor's device (ePrivacy Directive Article 5(3
 | Data | Why | Kept for | Who processes it |
 | --- | --- | --- | --- |
 | Emails to the "Report a mistake" or help address | Fix errors, answer questions | Until resolved + 6 months, then deleted | Email provider (named in the notice) |
-| Technical request data (IP address in server logs) | Deliver the site, security | Cloudflare's standard retention | Cloudflare (processor) |
+| Technical request data (IP address in server logs) | Deliver the site, security | GitHub's retention, as set out in the GitHub Privacy Statement | GitHub, the host. GitHub states that when a GitHub Pages site is visited, the visitor's IP address is logged and stored for security purposes ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)). Ask the lawyer (Part 16 intro) how to describe GitHub's role in the notice. |
 
 ### 16.6 Pages and notices to publish
 
-1. **Privacy notice** (`/privacy`), plain English: who we are, what we collect (table above), why, legal basis, how long, processors, rights (access, deletion, complaint), the supervisory authority, the list of browser-stored preferences.
+1. **Privacy notice** (`/privacy`), plain English: who we are, what we collect (table above), why, legal basis, how long, processors, rights (access, deletion, complaint), the supervisory authority, the list of browser-stored preferences. It MUST say that the host, GitHub Pages, logs visitors' IP addresses for security. A first short version is live from Phase 0; the full notice comes in Phase 3.
 2. **Terms of use** (`/terms`): content is for learning only; no warranty; the heart page is not medical advice; our text and own models are © INSIDE unless stated; third-party models follow their licences (`/credits`).
 3. **Contact details** on the About page (name or project name and email).
 4. **AI transparency** line on About (Part 11.5).
 
 ### 16.7 Security headers
 
-Set in the Cloudflare `_headers` file (max 100 rules, Part 17): Content-Security-Policy (Astro 6 can generate it), Strict-Transport-Security, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and a Permissions-Policy that turns off camera, microphone and location. The CSP must allow the R2 assets domain and the Cloudflare analytics script.
+GitHub Pages has no `_headers` file and does not let a site set its own response headers. So:
+
+- **Content-Security-Policy** is a `<meta http-equiv="content-security-policy">` tag in the `<head>` of every page. Astro writes it from `security.csp` in `astro.config.mjs` and adds a SHA-256 hash for every inline script and style it outputs, so no `'unsafe-inline'` is needed. The base layout (`src/layouts/BaseLayout.astro`) holds the `<head>` it goes into. Change the policy only in `astro.config.mjs`. A CSP in a `<meta>` tag cannot use `frame-ancestors`, `report-uri` or `sandbox`; those wait for a host with real headers. Models load from the same site, so `'self'` covers them.
+- **Referrer-Policy** `strict-origin-when-cross-origin` is a `<meta name="referrer">` tag in the base layout.
+- **HTTPS:** turn on "Enforce HTTPS" in the repository's Pages settings.
+- **Not possible on GitHub Pages:** our own Strict-Transport-Security, `X-Content-Type-Options` and Permissions-Policy headers. Re-check when moving host (Part 21).
+
+(Replaced in v0.2: all of these headers set in a Cloudflare `_headers` file.)
 
 ## Part 17 — Hosting, deployment and costs
 
-INSIDE runs on Cloudflare's free plans (Pages for the site, R2 for 3D files), deploys automatically from GitHub, and should cost only the domain name in year one.
+INSIDE runs on GitHub Pages (free), deploys automatically from GitHub Actions when `main` changes, and should cost only the domain name in year one. (Replaced in v0.2: Cloudflare Pages for the site + R2 for 3D files, with a preview URL for every pull request.)
 
 ### 17.1 Where everything lives
 
 | What | Where | Key limits |
 | --- | --- | --- |
-| Code, JSON content, scripts, this rule book | GitHub repository (private) | Source of truth |
-| Raw model sources (`.blend`, build123d, licence proofs) | `assets-src/` with Git LFS, or a private R2 bucket if LFS quota runs out | Never deployed |
-| Built site (HTML, CSS, JS, posters, share images) | [Cloudflare Pages](https://developers.cloudflare.com/pages/platform/limits) | Free plan: 500 builds per month, 20,000 files per site, 25 MiB max per file |
-| Compressed models (`.glb`) | [Cloudflare R2](https://developers.cloudflare.com/r2/pricing) public bucket on `assets.<domain>` | Free each month: 10 GB storage, 1 million write operations, 10 million read operations; no fees for data transfer to the internet |
-| Analytics | Cloudflare Web Analytics | Free (Part 16) |
+| Code, JSON content, scripts, this rule book | GitHub repository `lukamontessori-rgb/INSIDE` | Source of truth. GitHub recommends Pages source repositories stay under 1 GB |
+| Raw model sources (`.blend`, build123d, licence proofs) | `assets-src/` as normal git files (never Git LFS) | Never deployed. Keep each file small; if one would pass 50 MB, stop and decide here first |
+| Built site (HTML, CSS, JS, posters, share images) and compressed models (`.glb` in `public/models/`) | [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) at `https://lukamontessori-rgb.github.io/INSIDE/` | Published site at most 1 GB; soft bandwidth limit of 100 GB per month; a deployment times out after 10 minutes |
+| Analytics | None yet (Part 16.2) | — |
 
 ### 17.2 Deployment pipeline (GitHub Actions)
 
-On every pull request:
+On every pull request (`.github/workflows/ci.yml`):
 
-1. Install with pnpm (locked versions).
-2. TypeScript check, lint, unit tests (Vitest).
-3. Validate all object JSON (Zod) and run `check-model.ts` on changed models.
-4. `astro build`.
-5. Playwright end-to-end tests + axe accessibility checks (Part 18).
-6. Lighthouse CI with the mobile profile and our budgets.
-7. Cloudflare Pages creates a preview URL for the pull request.
+1. Install with pnpm (locked versions, `pnpm install --frozen-lockfile`).
+2. `pnpm check`: TypeScript check (`astro check`), lint, `astro build`, then unit tests (Vitest) and the base-path test on the built site.
+3. Validate all object JSON (Zod) and run `check-model.ts` on changed models (from Phase 1).
+4. Playwright end-to-end tests + axe accessibility checks (Part 18).
+5. Lighthouse CI with the mobile profile and our budgets.
 
-On merge to `main`:
+There are no preview links for pull requests. Luka tests a branch locally with `pnpm build` then `pnpm preview` (`http://localhost:4321/INSIDE/`); add `--host` to open it on a phone on the same Wi-Fi.
 
-1. Upload any new model versions to R2 (`scripts/upload-models.ts`), never overwriting an existing path.
-2. Deploy the site to production on Cloudflare Pages.
+On push to `main` (`.github/workflows/deploy.yml`, the workflow from the [Astro GitHub Pages guide](https://docs.astro.build/en/guides/deploy/github/)):
+
+1. `withastro/action` installs with pnpm (found from `pnpm-lock.yaml`, which MUST be committed), builds the site and uploads it.
+2. `actions/deploy-pages` publishes it to GitHub Pages. Only `main` goes live.
 3. Add a line to the change log if the release changes content.
+
+**Plan needed (open decision for Luka):** GitHub Pages works from a public repository on GitHub Free, but a private repository needs a paid plan such as GitHub Pro ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)). The repository is private today, so before the first deploy either make it public or upgrade the plan. The published site is public either way.
+
+One-time setup: in the repository's Settings → Pages, set **Source** to **GitHub Actions**, and turn on "Enforce HTTPS". Protect `main` so a pull request can only merge when the CI checks pass, because the deploy workflow itself does not run the tests.
 
 ### 17.3 Domains and caching
 
-- Main site: `<domain>` (check name, availability and trademarks before buying; Part 21).
-- 3D files: `assets.<domain>` connected to the R2 bucket. CORS allows only the main site origin.
-- Cache rules: HTML 5 minutes; hashed JS/CSS 1 year immutable; models 1 year immutable (new version = new URL, Part 8.10); posters 1 week.
-- `_headers` file: security headers (Part 16.7) and cache headers; keep within the 100-rule limit.
-- Redirects: `_redirects` file for any moved URL (Golden rule 15).
+- Main site: `https://lukamontessori-rgb.github.io/INSIDE/` (`site` and `base: '/INSIDE'` in `astro.config.mjs`). A custom domain can come later (check name, availability and trademarks before buying; Part 21). Moving to a custom domain removes the `/INSIDE` base, so do it before the public launch, because URLs are forever (Golden rule 15).
+- 3D files: served from the same site under `/INSIDE/models/`, so no separate domain and no CORS rules are needed.
+- Cache rules: GitHub Pages sets them and they cannot be changed (Part 13.4). Hashed JS/CSS and versioned model URLs (Part 8.10) mean a new release never serves stale files.
+- Security headers: `<meta>` tags in the base layout (Part 16.7); there is no `_headers` file.
+- Redirects: GitHub Pages has no `_redirects` file. For a moved page, keep a small HTML page at the old URL that redirects to the new one (Astro `redirects` in `astro.config.mjs` builds these) (Golden rule 15).
 
 ### 17.4 Monthly cost (year one estimate)
 
 | Item | Cost |
 | --- | --- |
-| Domain name | About €10–20 per year (check the registrar's price) |
-| Cloudflare Pages, R2, Web Analytics | €0 within free limits |
-| GitHub repository and Actions | €0 for a small private project (check minutes if CI grows) |
+| Domain name (optional until launch) | About €10–20 per year (check the registrar's price) |
+| GitHub Pages | €0 from a public repository (within the limits in 17.1); a private repository needs a paid plan such as GitHub Pro (17.2) |
+| GitHub repository and Actions | €0 for a small project (check Actions minutes if CI grows; free for public repositories) |
 | Blender, build123d, glTF Transform, Playwright | €0 (open source) |
 | Email for reports | €0 with free forwarding to an existing inbox (verify the provider's terms) |
 | Claude subscription | Already paid; not counted |
 
-R2 storage check: 8 objects × (desktop + phone files) × a few versions is well under 1 GB, far inside the 10 GB free storage. Paid storage would be $0.015 per GB-month.
+Size check: 8 objects × (desktop + phone files) × a few versions is well under 1 GB at the Part 13.2 budgets, but every kept version counts, so check the size of `public/models/` at each release.
 
 ### 17.5 Environments
 
 | Environment | URL | Who sees it |
 | --- | --- | --- |
-| Local | `localhost:4321` | Luka, Claude Code |
-| Preview | Cloudflare preview URL per pull request | Luka, testers, reviewers |
-| Production | `<domain>` | Everyone |
+| Local | `pnpm dev` or `pnpm preview` at `http://localhost:4321/INSIDE/` | Luka, Claude Code |
+| Production | `https://lukamontessori-rgb.github.io/INSIDE/` (from `main`) | Everyone |
 
-Draft objects (`status: "draft"` or `"review"`) are built only in Local and Preview, never in Production.
+Draft objects (`status: "draft"` or `"review"`) are built only locally, never in Production: the build on `main` leaves them out.
 
 ## Part 18 — Testing and definition of done
 
@@ -1202,7 +1231,8 @@ Nothing merges with a failing check and no object goes public until every box in
 | Unit tests | Vitest | Store logic, URL sync, explode maths, layer rules, tool combination rules (Part 4.10), word limits | Every PR |
 | Content validation | Zod schemas | All 9 rules in Part 7.3 | Every PR |
 | Model checks | `check-model.ts` | All rules in Part 8.8 + budgets in Part 13.2 | Every PR touching a model |
-| End-to-end | Playwright (Chromium + WebKit) | Load each object; select a part from the Parts list; open part card; move each slider; run the tour start to end; answer a challenge; open a deep link; Text-only page | Every PR |
+| End-to-end | Playwright (Chromium + WebKit) | Load each object; select a part from the Parts list; open part card; move each slider; run the tour start to end; answer a challenge; open a deep link; Text-only page; no failed requests and no CSP violations | Every PR |
+| Base path | Vitest on the built `dist/` (`tests/build/base-path.test.ts`) | Every internal URL in every HTML and CSS file starts with `/INSIDE/` and points at a file that exists | Every PR |
 | Visual snapshots | Playwright screenshots | Start view and 3 tour steps per object, compared with a small tolerance | Every PR |
 | Accessibility | axe-core in Playwright | Every page and every explorer state; zero violations | Every PR |
 | Performance | Lighthouse CI (mobile) | Part 13.1 budgets | Every PR |
@@ -1252,9 +1282,9 @@ Nothing merges with a failing check and no object goes public until every box in
 ### 18.4 Definition of done: a release
 
 - [ ] All automatic checks green on `main`
-- [ ] Preview deployment checked on a phone
+- [ ] Local `pnpm preview --host` checked on a phone
 - [ ] No open issue marked "blocker"
-- [ ] Rollback plan: the previous Cloudflare Pages deployment can be restored with one click
+- [ ] Rollback plan: revert the merge on `main` (the deploy workflow republishes), or re-run the deploy workflow of the last good commit
 
 ## Part 19 — Build roadmap
 
@@ -1281,7 +1311,7 @@ The viewer and its tools take the first 7 weeks; real objects take most of the t
 
 | Phase | Weeks (estimate) | What gets built | Gate to pass before the next phase |
 | --- | --- | --- | --- |
-| 0. Setup | 1 | Repository, Astro 6, tokens, fonts, CI pipeline, Cloudflare Pages preview, `CLAUDE.md` | A "hello" page deploys automatically from a pull request |
+| 0. Setup | 1 | Repository, Astro 7, tokens, fonts, CI pipeline, GitHub Pages deploy, `CLAUDE.md` | The hello page deploys automatically to GitHub Pages when merged to main |
 | 1. Viewer core | 2–4 | Demo object (simple gearbox), model loading with progress, part map, select + part card, layers, camera, Parts list, URL sync, Text-only page | Demo object passes the feature checklist (Part 18.2) |
 | 2. Tools and modes | 5–7 | Isolate, explode, cut, run, flows, labels, "Meet the parts", tour engine, challenge engine, low-power mode | Every tool works on the demo on all 5 test devices |
 | 3. First object + site | 8–10 | Bicycle; Home, World, Credits, About, Privacy, Terms, Accessibility, Corrections pages; poster and share image scripts | Bicycle passes the object checklist (Part 18.3) and the learning test |
@@ -1303,13 +1333,14 @@ The full rule book is docs/RULEBOOK.md. Read Part 2 (Golden rules) at the start 
 - Work in small steps: show a short plan, wait for OK, then build one feature per branch.
 - Never invent facts or numbers for object content. Every fact needs a sourceId (Part 11).
 - If something is not covered by the rule book, stop and ask.
+- The site lives under /INSIDE/ on GitHub Pages: build every internal URL with withBase() from src/lib/paths.ts.
 ```
 
 ### 19.3 Ready-to-use prompts for Claude Code
 
 **Phase 0**
 
-> Read docs/RULEBOOK.md Parts 2, 5, 6 and 17. Plan, then set up an Astro 6 static site with pnpm, TypeScript strict, the React integration, the folder structure from Part 6.2, `styles/tokens.css` from Part 5.1, self-hosted Inter and JetBrains Mono, ESLint, Vitest, Playwright with axe-core, Lighthouse CI, and the GitHub Actions pipeline from Part 17.2. Use only the packages in Part 6.1. Show me the plan before writing code.
+> Read docs/RULEBOOK.md Parts 2, 5, 6 and 17. Plan, then set up an Astro 7 static site with pnpm, TypeScript strict, the React integration, the folder structure from Part 6.2, `styles/tokens.css` from Part 5.1, self-hosted Inter, ESLint, Vitest, Playwright with axe-core, Lighthouse CI, and the GitHub Actions pipelines from Part 17.2. Use only the packages in Part 6.1. Show me the plan before writing code.
 
 **Phase 1a: demo object**
 
@@ -1365,7 +1396,7 @@ Before taking any money: decide the legal setup with parents/an adult (Part 16.1
 
 ### 20.3 Growth numbers to watch
 
-Track monthly (from Cloudflare Web Analytics): visitors, pages per visit, top objects, top referrers, Core Web Vitals. Compare with the targets in Part 1. Write one line per month in the change log.
+Track monthly (from the analytics tool in Part 16.2, once one is chosen): visitors, pages per visit, top objects, top referrers, Core Web Vitals. Compare with the targets in Part 1. Write one line per month in the change log.
 
 ## Part 21 — Risks and how to handle them
 
@@ -1380,7 +1411,8 @@ The biggest risk is not technical: it is starting too many objects (or projects)
 | Name conflict: "INSIDE" is already the title of a well-known video game | High | Medium | Pick a distinctive final name; search trademark databases (EUIPO, TMview) and domains before buying anything | Rename before launch; URLs under `/explore/` stay the same |
 | Library changes break the viewer (three.js, React Three Fiber v10) | Medium | Medium | Pinned versions; upgrade one package at a time with tests | Stay on the last working version |
 | Someone copies the idea | Medium | Low | Depth, accuracy and speed of new objects; own models; brand and community | Keep improving; copyists rarely match depth |
-| Hosting costs grow | Low | Low | Static site; R2 has no data-transfer fees | Move models to cheaper storage only if needed |
+| Hosting costs grow | Low | Low | Static site on free GitHub Pages | Move models to cheaper storage only if needed |
+| GitHub Pages limits | Low | Medium | GitHub Pages has a 1 GB site limit and a soft 100 GB/month bandwidth limit. Check the `dist/` size at each release. | If we get close to either, move to Cloudflare Workers static assets. |
 | Privacy or legal mistake | Low | Medium | No personal data, no trackers, lawyer check once (Part 16) | Fix immediately; update the notice |
 | Heart page read as medical advice | Low | Medium | Clear disclaimer, anatomy only, no diseases in v1 | Reword; add expert review |
 | Losing motivation | Medium | High | Private beta feedback early; celebrate each finished object; Mind Snack videos give quick rewards | Pause new objects, polish and share what exists |
@@ -1430,7 +1462,8 @@ Researched on 25 November 2026. Re-open each source before using it for a publis
 
 **Hosting and performance**
 
-- [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits) · [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing) · [web.dev: Core Web Vitals thresholds](https://web.dev/articles/defining-core-web-vitals-thresholds) · [WebKit bug 300782](https://bugs.webkit.org/show_bug.cgi?id=300782) · [WebKit bug 232357](https://bugs.webkit.org/show_bug.cgi?id=232357)
+- [Astro: deploy to GitHub Pages](https://docs.astro.build/en/guides/deploy/github/) · [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) · [GitHub Docs: What is GitHub Pages (visitor IP logging)](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+- [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits) · [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing) (v0.1 hosting plan) · [web.dev: Core Web Vitals thresholds](https://web.dev/articles/defining-core-web-vitals-thresholds) · [WebKit bug 300782](https://bugs.webkit.org/show_bug.cgi?id=300782) · [WebKit bug 232357](https://bugs.webkit.org/show_bug.cgi?id=232357)
 
 **Accessibility, privacy and law**
 
