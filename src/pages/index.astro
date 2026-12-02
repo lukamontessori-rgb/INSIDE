@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="INSIDE: open up real things in 3D"
+  description="Open up real things in 3D, peel them layer by layer, click any part to learn what it does, and press play to watch it work."
+>
+  <section class="hero" aria-labelledby="hero-title">
+    <h1 id="hero-title">Open up real things in 3D</h1>
+    <p class="lead">
+      Peel them layer by layer, click any part to learn what it does, and press play to watch it
+      work.
+    </p>
+    <p class="status">The site is being built. The first objects are on their way.</p>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding-block: var(--space-64);
+  }
+
+  .lead {
+    font-size: var(--text-22);
+    color: var(--text);
+  }
+
+  .status {
+    color: var(--text-muted);
+  }
+</style>

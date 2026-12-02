@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+// Rule book Part 16. Short first version from Phase 0; the full notice comes in Phase 3.
+---
+
+<BaseLayout
+  title="Privacy | INSIDE"
+  description="INSIDE collects no personal data, uses no cookies and no tracking. Our host, GitHub Pages, logs visitors' IP addresses for security."
+>
+  <article class="prose">
+    <h1>Privacy</h1>
+    <p>
+      INSIDE does not collect personal data. There are no cookies, no tracking and no analytics,
+      and nothing is stored in your browser.
+    </p>
+
+    <h2>Our host logs your IP address</h2>
+    <p>
+      INSIDE is hosted on GitHub Pages. When you visit, GitHub logs and stores your IP address for
+      security purposes. We cannot see or change these logs. GitHub explains this in
+      <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages"
+        >its GitHub Pages documentation</a
+      > and in the <a
+        href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+        >GitHub Privacy Statement</a
+      >.
+    </p>
+
+    <h2>Fonts and files</h2>
+    <p>
+      Every file on this site, including the font, comes from this site. We do not load anything from
+      Google or other outside servers.
+    </p>
+
+    <h2>Your rights</h2>
+    <p>
+      If you have a concern about how your data is handled, you can complain to the Information
+      Commissioner of the Republic of Slovenia (<a href="https://www.ip-rs.si/en/">ip-rs.si</a>).
+    </p>
+
+    <p class="updated">This is a short first version. Last updated: 26 November 2026.</p>
+  </article>
+</BaseLayout>
+
+<style>
+  .prose {
+    max-width: var(--measure);
+  }
+
+  .prose h2 {
+    margin-top: var(--space-32);
+    font-size: var(--text-22);
+  }
+
+  .updated {
+    color: var(--text-muted);
+  }
+</style>

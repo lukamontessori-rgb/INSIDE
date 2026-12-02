@@ -1,0 +1,97 @@
+---
+/**
+ * Base layout for every page (rule book Parts 14.2, 15.1, 16.7).
+ * - <html lang="en-GB">, one <h1> per page (set by the page), skip link first.
+ * - The Content Security Policy <meta> tag is written into this <head> by
+ *   Astro at build time (astro.config.mjs → security.csp). GitHub Pages
+ *   cannot send headers, so Referrer-Policy is a <meta> tag too (Part 16.7).
+ * - All internal URLs go through withBase() so they work under /INSIDE/.
+ */
+import { Font } from 'astro:assets';
+import { withBase } from '../lib/paths';
+import '../styles/tokens.css';
+import '../styles/global.css';
+
+interface Props {
+  /** Unique page title, under 60 characters where possible (Part 15.1). */
+  title: string;
+  /** Max 155 characters (Part 7, Part 15.1). */
+  description: string;
+}
+
+const { title, description } = Astro.props;
+// Canonical URL never includes query parameters (Part 15.1 rule 5).
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <Font cssVariable="--font-inter" preload />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <a class="wordmark" href={withBase('/')}>INSIDE</a>
+    </header>
+    <main id="content" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <nav aria-label="Site">
+        <a href={withBase('/privacy/')}>Privacy</a>
+      </nav>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .site-header {
+    display: flex;
+    align-items: center;
+    padding: var(--space-16) var(--space-24);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    color: var(--text);
+    font-weight: 700;
+    font-size: var(--text-18);
+    letter-spacing: 0.08em;
+    text-decoration: none;
+  }
+
+  main {
+    padding: var(--space-48) var(--space-24);
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding: var(--space-24);
+  }
+
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    color: var(--text-muted);
+    text-decoration-color: var(--text-muted);
+  }
+</style>
