@@ -33,7 +33,8 @@ Add `--host` to `pnpm preview` to open it on a phone on the same Wi-Fi.
 
 | Command | What it does |
 | --- | --- |
-| `pnpm check` | Typecheck (`astro check`), lint, build, then unit tests + the base-path test on `dist/`. Run before saying a task is done. |
+| `pnpm check` | Typecheck (`astro check`), lint, build, model check, then unit tests + the base-path test on `dist/`. Run before saying a task is done. |
+| `pnpm check:models` | Checks every object's JSON and `.glb` against Part 8.8 and the Part 13.2 budgets. Add a slug to check one object. |
 | `pnpm test:e2e` | Playwright + axe on the built site (Chromium and WebKit). Install browsers once with `pnpm exec playwright install chromium webkit`. |
 | `pnpm lhci` | Lighthouse CI, mobile profile, Part 13.1 budgets. |
 

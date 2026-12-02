@@ -18,3 +18,8 @@ playwright-report/
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+
+# asset pipeline output (rebuilt from assets-src/<slug>/ scripts)
+assets-src/*/build/
+.venv-cad/
+__pycache__/
