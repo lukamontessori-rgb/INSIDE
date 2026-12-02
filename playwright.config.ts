@@ -22,7 +22,11 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        ...(chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {}),
+        launchOptions: {
+          ...(chromiumPath ? { executablePath: chromiumPath } : {}),
+          // CI machines have no GPU: allow Chromium's software WebGL so the 3D explorer can be tested.
+          args: ['--enable-unsafe-swiftshader'],
+        },
       },
     },
     { name: 'webkit', use: { ...devices['iPhone 13'] } },

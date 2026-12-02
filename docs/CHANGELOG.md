@@ -26,6 +26,11 @@ Exact versions are pinned in `package.json`; `pnpm-lock.yaml` is committed.
 | 2026-12-02 | `@gltf-transform/core` 4.5.1 (dev) | Reads and writes `.glb` files for `scripts/check-model.ts` (Part 8.8) and the demo gearbox finishing script (Part 8). Asset tool from Part 6.1; not shipped to visitors |
 | 2026-12-02 | `@gltf-transform/functions` 4.5.1 (dev) | Bounds, weld, prune, dedup and joining a part's CAD faces into one draw call without merging parts (Part 8.7 step 3) |
 | 2026-12-02 | `@gltf-transform/extensions` 4.5.1 (dev) | Lets the check script read models that use glTF extensions (KTX2 textures, GPU instancing, meshopt) (Part 8.7, 13.2) |
+| 2026-12-02 | `three` 0.187.0 | The 3D engine (Part 6.1): renderer, glTF loader, meshopt and KTX2 decoders, `RoomEnvironment` |
+| 2026-12-02 | `@react-three/fiber` 9.8.2 | React renderer for three.js, used by the explorer island (Part 6.1). Version line 9 pairs with React 19 |
+| 2026-12-02 | `@react-three/drei` 10.7.9 | `CameraControls` (camera-controls 3.1.2) with smooth moves and `fitToBox` (Part 6.1). Also brings `three-mesh-bvh` 0.8.3 for fast picking, which we use through drei and do not install on its own (agreed 2026-12-02) |
+| 2026-12-02 | `zustand` 5.1.0 | One small store for the viewer state per page (Part 6.3) |
+| 2026-12-02 | `@types/three` 0.187.0 (dev) | `three` ships no TypeScript types; TypeScript strict needs them. Added to Part 6.1 (agreed 2026-12-02) |
 
 ## To do
 
@@ -37,3 +42,4 @@ Exact versions are pinned in `package.json`; `pnpm-lock.yaml` is committed.
 | --- | --- |
 | 2026-11-26 | Phase 0: hello page and short privacy page; no object content yet |
 | 2026-12-02 | Phase 1a: demo gearbox model and JSON (`status: "draft"`, not linked from any page), object JSON schema, `pnpm check:models` |
+| 2026-12-02 | Phase 1b, part 1: object page `/explore/demo-gearbox/` (draft, `noindex`, not linked: the one Part 17.5 exception), 3D explorer core (loading, part map, camera, Text-only and Error states, layout), poster image |

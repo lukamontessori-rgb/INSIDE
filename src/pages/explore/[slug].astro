@@ -1,0 +1,80 @@
+---
+/**
+ * Object page (rule book Part 3, Part 4): /explore/<slug>/.
+ * Static HTML: top bar, the explorer frame with its poster, and the article.
+ * The 3D explorer island loads with client:only="react" (Part 6.3 step 1).
+ */
+import { getCollection } from 'astro:content';
+import ObjectArticle from '../../components/ObjectArticle.astro';
+import Explorer from '../../explorer/Explorer.tsx';
+import { toExplorerData } from '../../explorer/data.ts';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { isBuilt, isIndexable } from '../../lib/objects.ts';
+import { withBase } from '../../lib/paths.ts';
+import { WORLD_NAMES } from '../../lib/worlds.ts';
+import '../../explorer/explorer.css';
+
+export async function getStaticPaths() {
+  const context = { dev: import.meta.env.DEV, includeDrafts: process.env.INSIDE_DRAFTS === '1' };
+  const entries = await getCollection('objects');
+  return entries
+    .filter((entry) => {
+      // The file name and the slug MUST agree, or the URL would not match the JSON.
+      if (entry.id !== entry.data.slug) {
+        throw new Error(`src/content/objects/${entry.id}.json has slug "${entry.data.slug}"; they must be equal`);
+      }
+      return isBuilt(entry.data, context);
+    })
+    .map((entry) => ({ params: { slug: entry.data.slug }, props: { doc: entry.data } }));
+}
+
+const { doc } = Astro.props;
+const data = toExplorerData(doc, withBase);
+const textOnlyHref = '?view=text';
+---
+
+<BaseLayout
+  title={`${doc.title}: explore it in 3D | INSIDE`}
+  description={doc.metaDescription}
+  noindex={!isIndexable(doc)}
+>
+  <link slot="head" rel="preload" as="image" href={data.poster.src} fetchpriority="high" />
+
+  <div class="object-top">
+    <nav aria-label="Breadcrumb" class="breadcrumb">
+      <ol>
+        <li><a href={withBase('/')}>Home</a></li>
+        <li>{WORLD_NAMES[doc.world]}</li>
+        <li aria-current="page">{doc.title}</li>
+      </ol>
+    </nav>
+    <div class="object-top__row">
+      <h1>{doc.title}</h1>
+      <a class="button" href={textOnlyHref}>Text only</a>
+    </div>
+  </div>
+
+  <Explorer client:only="react" data={data}>
+    {/* Shown until the island starts (and without JavaScript): same frame, so nothing moves. */}
+    <div slot="fallback" class="explorer" data-status="loading" data-sheet="half">
+      <div class="explorer__stage">
+        <img
+          class="explorer__poster"
+          src={data.poster.src}
+          alt={data.poster.alt}
+          width="1600"
+          height="1200"
+          fetchpriority="high"
+        />
+      </div>
+      <section class="explorer__panel" aria-labelledby="explorer-panel-title">
+        <h2 id="explorer-panel-title" class="explorer__panel-title">Overview</h2>
+        <div class="explorer__panel-body">
+          <p>{doc.oneLiner}</p>
+        </div>
+      </section>
+    </div>
+  </Explorer>
+
+  <ObjectArticle doc={doc} />
+</BaseLayout>

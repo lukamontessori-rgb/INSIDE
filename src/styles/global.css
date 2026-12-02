@@ -101,3 +101,32 @@ table,
   white-space: nowrap;
   border: 0;
 }
+
+/* 5.5 Button. Outline style on a surface, so text keeps 4.5:1 in both themes
+   (the light-mode accent fill is below 4.5:1 with any text token). */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding: var(--space-8) var(--space-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duration-press) var(--ease-press);
+}
+
+.button:hover {
+  background: var(--surface-2);
+}
+
+.button--primary {
+  border: 2px solid var(--accent);
+}

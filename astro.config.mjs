@@ -47,7 +47,12 @@ export default defineConfig({
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'none'",
+        // The KTX2 decoder runs the Basis transcoder in workers made from blob: URLs.
+        "worker-src 'self' blob:",
       ],
+      // The meshopt decoder compiles WebAssembly ('wasm-unsafe-eval' allows
+      // only that, not eval()). Agreed by Luka on 2026-12-02 (Part 16.7).
+      scriptDirective: { resources: ["'self'", "'wasm-unsafe-eval'"] },
     },
   },
 });

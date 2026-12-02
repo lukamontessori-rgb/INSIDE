@@ -29,6 +29,13 @@ This is the single source of truth for building INSIDE: if something is not deci
 | 2026-11-26 | 0.2 | New risk: GitHub Pages size and bandwidth limits (Part 21) | Luka + Claude |
 | 2026-11-26 | 0.2 | Phase 0 gate is now "deploys to GitHub Pages when merged to main" (Part 19.1) | Luka + Claude |
 | 2026-11-26 | 0.2 | npm package reasons are logged in `docs/CHANGELOG.md` (Part 2) | Luka + Claude |
+| 2026-12-02 | 0.3 | `?view=text` deep link for the Text-only version (Part 3) | Luka + Claude |
+| 2026-12-02 | 0.3 | How the zoom limits, floor, `Tab` and `Space` rules are read (Part 4.3) | Luka + Claude |
+| 2026-12-02 | 0.3 | Temporary light: three.js `RoomEnvironment` until the Poly Haven HDR is added (Part 5.6) | Luka + Claude |
+| 2026-12-02 | 0.3 | `@types/three` added to the stack (Part 6.1) | Luka + Claude |
+| 2026-12-02 | 0.3 | CSP allows `'wasm-unsafe-eval'` and `worker-src 'self' blob:` for the meshopt and KTX2 decoders (Part 16.7) | Luka + Claude |
+| 2026-12-02 | 0.3 | Poster script brought forward to Phase 1 (Part 8.9) | Luka + Claude |
+| 2026-12-02 | 0.3 | Draft objects: how they are left out, and the one live exception, `demo-gearbox` (Part 17.5) | Luka + Claude |
 
 ## Part 1 — Product vision and scope
 
@@ -139,6 +146,7 @@ The site has 6 page types; every object lives at one flat, permanent URL: `/expl
   - `?step=3` opens the guided tour at step 3.
   - `?layer=2` opens with layers peeled down to layer 2.
   - `?mode=explode` or `?mode=cut` opens in that mode.
+  - `?view=text` opens the Text-only version of the page (Part 4.2, 4.13). The 3D model is not loaded.
 - Unknown parameters are ignored, never an error.
 - **Base path (GitHub Pages, Part 17).** The site is served from `https://lukamontessori-rgb.github.io/INSIDE/`, so every path in this book is relative to that base: `/explore/jet-engine` is really `/INSIDE/explore/jet-engine/`. GitHub Pages serves each page as a folder, so page URLs end with a slash. Code MUST build every internal URL with `withBase()` from `src/lib/paths.ts`; a test checks the built site (Part 18.1).
 
@@ -194,6 +202,13 @@ Below the explorer, every object page has a normal readable article, built as st
 | Play / pause | Button | Button | `Space` |
 
 Zoom limits: closest = 15% of the object's size, farthest = 4× its size. The camera can never go inside the floor or lose the object.
+
+How these rules are read (agreed 2026-12-02):
+
+- **Object size** = the longest side of the object's bounding box. Zoom distance is measured from the camera target (the point the camera turns around), not from the object's surface.
+- **Floor:** the camera can turn down to at most 85° from straight above the target, so it never goes below the target's height; the target itself stays inside the object's bounding box, so panning can never lose the object.
+- **`Tab` moves through parts** = `Tab` moves through the real part buttons in the Parts list (Part 14.3), and `Enter` selects. Keyboard focus is never trapped inside the canvas.
+- **`Space` (play / pause)** comes with the Run tool in Phase 2.
 
 ### 4.4 First view: "Meet the parts"
 
@@ -361,6 +376,7 @@ With reduced motion on: no auto-turn, camera jumps instead of flying, explode an
 
 - **Materials:** physically based (metal, plastic, rubber look like themselves). One shared material library per object; no duplicate materials.
 - **Light:** a small neutral studio environment map (1k, CC0 from Poly Haven) + one soft key light. No real-time shadows on phones.
+  - **Temporary (agreed 2026-12-02):** until the Poly Haven map is chosen and its licence record written (Part 9.3), the viewer uses three.js's built-in `RoomEnvironment`, which is generated in code and downloads nothing. The Poly Haven HDR comes later and replaces it.
 - **Ground:** a soft contact shadow under the object (turned off in low-power mode). No grid floor.
 - **Tone mapping:** a neutral filmic tone map so whites do not burn out. Same setting for every object.
 - **"Colour by system" switch:** repaints parts in clear flat colours by system (for example fuel system orange, cooling blue) with a colour key.
@@ -414,7 +430,7 @@ Pin exact versions in `package.json` at project start and upgrade on purpose, on
 | State | zustand | 5.x | Small shared store for viewer state |
 | Data checking | Zod (via `astro/zod`) | 4.x | Every object JSON is validated at build time |
 | Styling | Plain CSS with Part 5 tokens + CSS modules | — | No extra build tools; tokens used directly |
-| Type checking | TypeScript, `@astrojs/check`, `@types/react`, `@types/react-dom` | TypeScript 6.0.x | `astro check` type-checks `.astro` files; TypeScript 7 is not yet supported by typescript-eslint or `astro check` |
+| Type checking | TypeScript, `@astrojs/check`, `@types/react`, `@types/react-dom`, `@types/three` | TypeScript 6.0.x | `astro check` type-checks `.astro` files; TypeScript 7 is not yet supported by typescript-eslint or `astro check` |
 | Linting | ESLint, typescript-eslint, eslint-plugin-astro | latest | Part 18.1 "Types and lint" |
 | Tests | Vitest, Playwright, axe-core (`@axe-core/playwright`), Lighthouse CI (`@lhci/cli`) | latest | Part 18 |
 | Asset tools | glTF-transform CLI, KTX-Software, Blender, build123d; Python fonttools for the font subset (Part 5.2) | latest | Part 8; not part of the site build |
@@ -709,6 +725,8 @@ Fails the build when any of these is true:
 ### 8.9 Poster images
 
 A Playwright script opens each object at its start camera, renders 1600 × 1200, and saves `public/posters/<slug>.webp` (quality 80, under 120 KB). Posters are regenerated whenever the model version changes.
+
+- **How (since Phase 1, agreed 2026-12-02):** `pnpm build`, then `pnpm make:poster <slug>` (`scripts/make-poster.ts`). The script opens the built page through `astro preview` in a capture mode (canvas only, no UI), so the poster shows exactly what the viewer shows. The background is transparent, so the same poster works on the dark and the light stage. The script stops without writing anything if the file would be 120 KB (120,000 bytes) or more.
 
 ### 8.10 Versions
 
@@ -1148,6 +1166,7 @@ EU rules on storing things on a visitor's device (ePrivacy Directive Article 5(3
 GitHub Pages has no `_headers` file and does not let a site set its own response headers. So:
 
 - **Content-Security-Policy** is a `<meta http-equiv="content-security-policy">` tag in the `<head>` of every page. Astro writes it from `security.csp` in `astro.config.mjs` and adds a SHA-256 hash for every inline script and style it outputs, so no `'unsafe-inline'` is needed. The base layout (`src/layouts/BaseLayout.astro`) holds the `<head>` it goes into. Change the policy only in `astro.config.mjs`. A CSP in a `<meta>` tag cannot use `frame-ancestors`, `report-uri` or `sandbox`; those wait for a host with real headers. Models load from the same site, so `'self'` covers them.
+  - **Two additions for the 3D decoders (agreed 2026-12-02):** `script-src` also allows `'wasm-unsafe-eval'`, because the meshopt decoder compiles WebAssembly (this keyword allows only WebAssembly, not `eval()`), and `worker-src 'self' blob:`, because the KTX2 decoder runs three.js's Basis transcoder in workers made from `blob:` URLs. The transcoder files come from the installed `three` package and are built into `/_astro/` with hashed names (no CDN).
 - **Referrer-Policy** `strict-origin-when-cross-origin` is a `<meta name="referrer">` tag in the base layout.
 - **HTTPS:** turn on "Enforce HTTPS" in the repository's Pages settings.
 - **Not possible on GitHub Pages:** our own Strict-Transport-Security, `X-Content-Type-Options` and Permissions-Policy headers. Re-check when moving host (Part 21).
@@ -1218,6 +1237,9 @@ Size check: 8 objects × (desktop + phone files) × a few versions is well under
 | Production | `https://lukamontessori-rgb.github.io/INSIDE/` (from `main`) | Everyone |
 
 Draft objects (`status: "draft"` or `"review"`) are built only locally, never in Production: the build on `main` leaves them out.
+
+- **How:** `astro build` leaves out draft and review objects; `pnpm dev` always includes them. To check a draft with `pnpm preview`, build it with `INSIDE_DRAFTS=1 pnpm build`. The rule lives in `src/lib/objects.ts`.
+- **One exception: `demo-gearbox`** (agreed 2026-12-02). The demo object (Part 19, Phase 1) is built on the live site so the viewer can be tested there. Its page has `<meta name="robots" content="noindex">`, no page links to it, and it is left out of the sitemap. Every other draft or review object follows the rule above. The exception is the `LIVE_DRAFT_EXCEPTIONS` list in `src/lib/objects.ts`; adding a slug to it needs a change to this Part first.
 
 ## Part 18 — Testing and definition of done
 
