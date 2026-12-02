@@ -1,0 +1,303 @@
+/*
+ * Object page and explorer layout (rule book Part 4.1). Loaded by the page,
+ * so the frame has its final size from the first paint (Part 13.1, CLS).
+ * Only Part 5 tokens; the phone breakpoint matches PHONE_QUERY in
+ * src/explorer/lib/use-media-query.ts.
+ */
+
+.object-top {
+  margin-bottom: var(--space-16);
+}
+
+.object-top__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.object-top__row h1 {
+  margin: 0;
+}
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-8);
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-14);
+}
+
+.breadcrumb li + li::before {
+  content: '›';
+  margin-right: var(--space-8);
+  color: var(--text-muted);
+}
+
+.breadcrumb a {
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+}
+
+/* ---- Explorer frame ---------------------------------------------------- */
+
+.explorer {
+  /* Phone sheet at its smallest: handle + title (Part 4.1 "peek"). */
+  --sheet-peek: 96px;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  height: clamp(480px, calc(100svh - 260px), 900px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.explorer__stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: linear-gradient(var(--stage-top), var(--stage-bottom));
+}
+
+.explorer__poster,
+.explorer__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.explorer__poster {
+  object-fit: contain;
+  transition: opacity var(--duration-panel) var(--ease-panel);
+}
+
+.explorer__canvas {
+  opacity: 0;
+  transition: opacity var(--duration-panel) var(--ease-panel);
+  touch-action: none;
+}
+
+.explorer__canvas:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.explorer[data-status='ready'] .explorer__canvas {
+  opacity: 1;
+}
+
+.explorer[data-status='ready'] .explorer__poster {
+  opacity: 0;
+}
+
+/* Loading, error and text-only messages sit on a surface card (text contrast, Part 5.1). */
+.explorer__status {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-24);
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - var(--space-32)));
+  padding: var(--space-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.explorer__status-text {
+  margin: 0 0 var(--space-12);
+}
+
+.explorer__progress {
+  display: block;
+  width: 100%;
+  height: var(--space-8);
+  accent-color: var(--accent);
+}
+
+.explorer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.explorer__toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-16);
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-8);
+  max-width: calc(100% - var(--space-32));
+  overflow-x: auto;
+}
+
+.explorer__panel {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-24);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.explorer__panel-title {
+  font-size: var(--text-22);
+  margin-bottom: var(--space-12);
+}
+
+.explorer__help {
+  color: var(--text-muted);
+  font-size: var(--text-14);
+}
+
+.explorer__sheet-handle {
+  display: none;
+}
+
+/* Poster capture (Part 8.9): only the canvas, full window, transparent. */
+.explorer-capture {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.explorer-capture .explorer__canvas {
+  opacity: 1;
+}
+
+/* Tablet (768-1023 px): canvas full width, 60% of the screen height; panel below. */
+@media (max-width: 1023px) {
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 60svh auto;
+    height: auto;
+  }
+
+  .explorer__panel {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* Phone (under 768 px): canvas fills the top 60%; the panel is a bottom sheet. */
+@media (max-width: 767px) {
+  .explorer {
+    display: block;
+    height: 100svh;
+  }
+
+  .explorer__stage {
+    height: 60%;
+  }
+
+  .explorer__panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40%;
+    padding-top: 0;
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    transition: height var(--duration-panel) var(--ease-panel);
+  }
+
+  .explorer[data-sheet='peek'] .explorer__panel {
+    height: var(--sheet-peek);
+    overflow: hidden;
+  }
+
+  .explorer[data-sheet='full'] .explorer__panel {
+    height: 100%;
+  }
+
+  .explorer__panel[data-dragging='true'] {
+    transition: none;
+  }
+
+  .explorer__sheet-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .explorer__sheet-grip {
+    width: var(--space-48);
+    height: var(--space-4);
+    border-radius: var(--space-4);
+    background: var(--text-muted);
+  }
+
+  .explorer__status {
+    bottom: var(--space-12);
+  }
+}
+
+/* ---- Article ------------------------------------------------------------ */
+
+.object-article {
+  margin-top: var(--space-48);
+  max-width: var(--measure);
+}
+
+.object-article section {
+  margin-top: var(--space-32);
+}
+
+.object-article h2:focus {
+  outline: none;
+}
+
+.object-article__intro {
+  font-size: var(--text-18);
+}
+
+.part-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.part-entry {
+  padding: var(--space-16) 0;
+  border-top: 1px solid var(--border);
+}
+
+.part-entry h4 {
+  font-size: var(--text-18);
+  margin: 0 0 var(--space-4);
+}
+
+.part-entry__alt,
+.part-entry__simplified {
+  color: var(--text-muted);
+}
+
+.part-entry__job {
+  font-weight: 600;
+}
+
+.faq dt {
+  font-weight: 600;
+  margin-top: var(--space-16);
+}
+
+.faq dd {
+  margin: var(--space-4) 0 0;
+}

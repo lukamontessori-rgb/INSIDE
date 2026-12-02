@@ -1,0 +1,137 @@
+---
+/**
+ * The readable article below the explorer (rule book Part 4.1, 15.1), built as
+ * static HTML from the object JSON. It is also the Text-only version
+ * (Part 4.2): everything here can be read without 3D.
+ */
+import type { ObjectDoc } from '../content/schema.ts';
+
+interface Props {
+  doc: ObjectDoc;
+}
+
+const { doc } = Astro.props;
+const partsBySystem = doc.systems
+  .map((system) => ({ system, parts: doc.parts.filter((p) => p.systemId === system.id) }))
+  .filter((group) => group.parts.length > 0);
+const sourceName = new Map(doc.sources.map((s) => [s.id, s.title]));
+---
+
+<article class="object-article" aria-labelledby="article-title">
+  <h2 id="article-title" class="visually-hidden">About the {doc.title}</h2>
+  <p class="object-article__intro">{doc.article.intro}</p>
+
+  <section aria-labelledby="parts">
+    <h2 id="parts" tabindex="-1">Parts</h2>
+    {
+      partsBySystem.map(({ system, parts }) => (
+        <section aria-labelledby={`system-${system.id}`}>
+          <h3 id={`system-${system.id}`}>{system.name}</h3>
+          <ul class="part-list" role="list">
+            {parts.map((part) => (
+              <li id={`part-${part.id}`} class="part-entry">
+                <h4>{part.name}</h4>
+                {part.altNames && part.altNames.length > 0 && (
+                  <p class="part-entry__alt">Also called: {part.altNames.join(', ')}</p>
+                )}
+                <p class="part-entry__job">{part.oneLine}</p>
+                <p>{part.body}</p>
+                {part.facts.length > 0 && (
+                  <dl class="part-entry__facts numeric">
+                    {part.facts.map((fact) => (
+                      <div>
+                        <dt>{fact.label}</dt>
+                        <dd>
+                          {fact.value}
+                          {fact.unit ? ` ${fact.unit}` : ''}{' '}
+                          <a href={`#source-${fact.sourceId}`}>(source: {sourceName.get(fact.sourceId)})</a>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {part.simplified && <p class="part-entry__simplified">Simplified: {part.simplified}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </section>
+
+  <section aria-labelledby="how-it-works">
+    <h2 id="how-it-works">How it works</h2>
+    <ol>{doc.article.howItWorks.map((step) => <li>{step}</li>)}</ol>
+  </section>
+
+  {
+    doc.article.keyNumbers.length > 0 && (
+      <section aria-labelledby="key-numbers">
+        <h2 id="key-numbers">Key numbers</h2>
+        <table>
+          <tbody>
+            {doc.article.keyNumbers.map((fact) => (
+              <tr>
+                <th scope="row">{fact.label}</th>
+                <td>
+                  {fact.value}
+                  {fact.unit ? ` ${fact.unit}` : ''} <a href={`#source-${fact.sourceId}`}>(source)</a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )
+  }
+
+  <section aria-labelledby="history">
+    <h2 id="history">History</h2>
+    <p>{doc.article.history}</p>
+  </section>
+
+  <section aria-labelledby="questions">
+    <h2 id="questions">Questions</h2>
+    <dl class="faq">
+      {
+        doc.article.faq.map((item) => (
+          <div>
+            <dt>{item.q}</dt>
+            <dd>{item.a}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  {
+    doc.simplifications.length > 0 && (
+      <section aria-labelledby="simplified">
+        <h2 id="simplified">What this model leaves out</h2>
+        <ul>{doc.simplifications.map((note) => <li>{note}</li>)}</ul>
+      </section>
+    )
+  }
+
+  {
+    doc.sources.length > 0 && (
+      <section aria-labelledby="sources">
+        <h2 id="sources">Sources</h2>
+        <ol>
+          {doc.sources.map((source) => (
+            <li id={`source-${source.id}`}>
+              {source.author}, {source.url ? <a href={source.url}>{source.title}</a> : source.title},{' '}
+              {source.publisher}
+              {source.year ? `, ${source.year}` : ''}. Accessed {source.accessed}.
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
+
+  <section aria-labelledby="credits">
+    <h2 id="credits">Credits</h2>
+    <ul>{doc.credits.map((credit) => <li>{credit.creditLine} Licence: {credit.licence}.</li>)}</ul>
+  </section>
+</article>

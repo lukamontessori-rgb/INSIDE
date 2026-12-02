@@ -29,6 +29,10 @@ pnpm build && pnpm preview
 
 Add `--host` to `pnpm preview` to open it on a phone on the same Wi-Fi.
 
+Draft objects only get a page in `pnpm dev`, or in a build made with `INSIDE_DRAFTS=1 pnpm build` (Part 17.5). The one exception is the demo gearbox at `/INSIDE/explore/demo-gearbox/`, which is built everywhere but kept out of search engines.
+
+If Playwright's own browsers are not installed, point the tests at another Chromium with `PW_CHROMIUM_PATH` (and `CHROME_PATH` for `pnpm lhci`).
+
 ## Checks
 
 | Command | What it does |
@@ -37,6 +41,7 @@ Add `--host` to `pnpm preview` to open it on a phone on the same Wi-Fi.
 | `pnpm check:models` | Checks every object's JSON and `.glb` against Part 8.8 and the Part 13.2 budgets. Add a slug to check one object. |
 | `pnpm test:e2e` | Playwright + axe on the built site (Chromium and WebKit). Install browsers once with `pnpm exec playwright install chromium webkit`. |
 | `pnpm lhci` | Lighthouse CI, mobile profile, Part 13.1 budgets. |
+| `pnpm make:poster <slug>` | Renders `public/posters/<slug>.webp` from the built site (Part 8.9). Run `pnpm build` first. |
 
 Pull requests run all three in GitHub Actions (`.github/workflows/ci.yml`).
 
