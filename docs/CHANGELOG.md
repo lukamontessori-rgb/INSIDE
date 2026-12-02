@@ -23,9 +23,17 @@ Exact versions are pinned in `package.json`; `pnpm-lock.yaml` is committed.
 | 2026-11-26 | `@playwright/test` 1.65.1 (dev) | End-to-end tests in Chromium and WebKit (Part 18.1) |
 | 2026-11-26 | `@axe-core/playwright` 4.14.1 (dev) | axe-core accessibility checks inside Playwright, zero violations (Part 14.5) |
 | 2026-11-26 | `@lhci/cli` 0.16.1 (dev) | Lighthouse CI with the mobile profile and the Part 13.1 budgets |
+| 2026-12-02 | `@gltf-transform/core` 4.5.1 (dev) | Reads and writes `.glb` files for `scripts/check-model.ts` (Part 8.8) and the demo gearbox finishing script (Part 8). Asset tool from Part 6.1; not shipped to visitors |
+| 2026-12-02 | `@gltf-transform/functions` 4.5.1 (dev) | Bounds, weld, prune, dedup and joining a part's CAD faces into one draw call without merging parts (Part 8.7 step 3) |
+| 2026-12-02 | `@gltf-transform/extensions` 4.5.1 (dev) | Lets the check script read models that use glTF extensions (KTX2 textures, GPU instancing, meshopt) (Part 8.7, 13.2) |
+
+## To do
+
+- [ ] **`scripts/build-model.ts` with meshopt compression (Part 8.7).** Left out of Phase 1a on purpose (agreed 2026-12-02). Until it exists, `.glb` files are written uncompressed (the demo gearbox is about 0.5 MB). It needs the `meshoptimizer` package to encode, and `check-model.ts` needs the same package as a decoder to read compressed files: ask before adding it. KTX2 texture compression (Part 8.5) belongs in the same script.
 
 ## Releases
 
 | Date | What changed |
 | --- | --- |
 | 2026-11-26 | Phase 0: hello page and short privacy page; no object content yet |
+| 2026-12-02 | Phase 1a: demo gearbox model and JSON (`status: "draft"`, not linked from any page), object JSON schema, `pnpm check:models` |

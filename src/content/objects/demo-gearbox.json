@@ -1,0 +1,316 @@
+{
+  "slug": "demo-gearbox",
+  "contentVersion": "0.1.0",
+  "status": "draft",
+  "world": "machines",
+  "title": "Demo gearbox",
+  "oneLiner": "A made-up gearbox with two gears, used to test the INSIDE viewer.",
+  "metaDescription": "Explore a simple demo gearbox in 3D: a gear with 20 teeth drives a gear with 40 teeth, so the output shaft turns half as fast.",
+  "exploreMinutes": 3,
+  "lastReviewed": "2026-12-02",
+  "reviewers": [],
+  "model": {
+    "url": "/models/demo-gearbox/0.1.0/demo-gearbox.glb",
+    "bytes": 489736,
+    "sha256": "cb48059145bb43fef347f025fc4e77011669a0907b26d1de008a6e67c69b5ab3",
+    "triangles": 14880,
+    "realSizeMeters": [0.148, 0.108, 0.1],
+    "creditIds": ["demo-gearbox-model"]
+  },
+  "poster": {
+    "src": "/posters/demo-gearbox.webp",
+    "alt": "A small grey gearbox with a lid on top and a shaft sticking out of the front."
+  },
+  "camera": { "position": [0.22, 0.18, 0.28], "target": [0, 0.054, 0] },
+  "systems": [
+    { "id": "drive", "name": "Drive", "colour": "#5B8DEF" },
+    { "id": "support", "name": "Support", "colour": "#7FB77E" }
+  ],
+  "layers": [
+    { "id": "case", "name": "Case", "order": 0 },
+    { "id": "bearings", "name": "Bearings", "order": 1 },
+    { "id": "drive", "name": "Shafts and gears", "order": 2 }
+  ],
+  "parts": [
+    {
+      "id": "housing",
+      "name": "Housing",
+      "altNames": ["Case"],
+      "systemId": "support",
+      "layerId": "case",
+      "keyPart": true,
+      "oneLine": "The box that holds the shafts in line and keeps the gears inside.",
+      "body": "The housing is the main box of the gearbox. Its front and back walls hold the four bearings. The bearings keep the two shafts side by side, at a fixed distance apart. At that distance, the teeth of the two gears fit together. In this model the housing is open at the top, under the cover.",
+      "facts": [],
+      "connectsTo": ["cover", "bearing-input-front", "bearing-input-back", "bearing-output-front", "bearing-output-back"]
+    },
+    {
+      "id": "cover",
+      "name": "Cover",
+      "altNames": ["Lid"],
+      "systemId": "support",
+      "layerId": "case",
+      "keyPart": true,
+      "oneLine": "The lid on top of the housing. Peel it away to see the gears.",
+      "body": "The cover closes the top of the housing and keeps the gears inside. Peel it away with the Layers tool to look in. In this model the cover is a plain plate.",
+      "facts": [],
+      "connectsTo": ["housing"]
+    },
+    {
+      "id": "input-shaft",
+      "name": "Input shaft",
+      "systemId": "drive",
+      "layerId": "drive",
+      "keyPart": true,
+      "oneLine": "The shaft that brings turning in. It sticks out of the front.",
+      "body": "The input shaft is where turning enters the gearbox. It sticks out of the front wall. A flat on its end lets you see it turn. The small gear is fixed to it, so the shaft and the small gear always turn together.",
+      "facts": [],
+      "connectsTo": ["input-gear", "bearing-input-front", "bearing-input-back"]
+    },
+    {
+      "id": "output-shaft",
+      "name": "Output shaft",
+      "systemId": "drive",
+      "layerId": "drive",
+      "keyPart": true,
+      "oneLine": "The shaft that takes turning out. It sticks out of the back.",
+      "body": "The output shaft carries the turning out of the gearbox. It sticks out of the back wall. The big gear is fixed to it. The big gear turns half as fast as the small gear, so this shaft turns half as fast as the input shaft.",
+      "facts": [],
+      "connectsTo": ["output-gear", "bearing-output-front", "bearing-output-back"]
+    },
+    {
+      "id": "input-gear",
+      "name": "Small gear",
+      "altNames": ["Input gear", "20-tooth gear"],
+      "systemId": "drive",
+      "layerId": "drive",
+      "keyPart": true,
+      "oneLine": "A gear with 20 teeth on the input shaft. It drives the big gear.",
+      "body": "The small gear has 20 teeth. Its teeth push on the teeth of the big gear and make it turn. In one turn, the small gear moves the big gear on by 20 teeth. That is half of the big gear's 40 teeth, so the big gear makes half a turn.",
+      "facts": [],
+      "connectsTo": ["input-shaft", "output-gear"]
+    },
+    {
+      "id": "output-gear",
+      "name": "Big gear",
+      "altNames": ["Output gear", "40-tooth gear"],
+      "systemId": "drive",
+      "layerId": "drive",
+      "keyPart": true,
+      "oneLine": "A gear with 40 teeth on the output shaft. It turns half as fast.",
+      "body": "The big gear has 40 teeth, twice as many as the small gear. So it needs two turns of the small gear to go round once. The two gears turn in opposite directions. In this model, six round holes in the big gear make its turning easy to see.",
+      "facts": [],
+      "connectsTo": ["output-shaft", "input-gear"]
+    },
+    {
+      "id": "bearing-input-front",
+      "name": "Front bearing of the input shaft",
+      "systemId": "support",
+      "layerId": "bearings",
+      "keyPart": false,
+      "oneLine": "A ring in the front wall that holds the input shaft as it turns.",
+      "body": "This bearing sits in the front wall of the housing. It holds the input shaft in place while the shaft turns.",
+      "facts": [],
+      "connectsTo": ["housing", "input-shaft"],
+      "simplified": "Drawn as a plain ring with no inner detail."
+    },
+    {
+      "id": "bearing-input-back",
+      "name": "Back bearing of the input shaft",
+      "systemId": "support",
+      "layerId": "bearings",
+      "keyPart": false,
+      "oneLine": "A ring in the back wall that holds the input shaft as it turns.",
+      "body": "This bearing sits in the back wall of the housing. It holds the inner end of the input shaft in place while the shaft turns.",
+      "facts": [],
+      "connectsTo": ["housing", "input-shaft"],
+      "simplified": "Drawn as a plain ring with no inner detail."
+    },
+    {
+      "id": "bearing-output-front",
+      "name": "Front bearing of the output shaft",
+      "systemId": "support",
+      "layerId": "bearings",
+      "keyPart": false,
+      "oneLine": "A ring in the front wall that holds the output shaft as it turns.",
+      "body": "This bearing sits in the front wall of the housing. It holds the inner end of the output shaft in place while the shaft turns.",
+      "facts": [],
+      "connectsTo": ["housing", "output-shaft"],
+      "simplified": "Drawn as a plain ring with no inner detail."
+    },
+    {
+      "id": "bearing-output-back",
+      "name": "Back bearing of the output shaft",
+      "systemId": "support",
+      "layerId": "bearings",
+      "keyPart": false,
+      "oneLine": "A ring in the back wall that holds the output shaft as it turns.",
+      "body": "This bearing sits in the back wall of the housing. It holds the output shaft in place while the shaft turns.",
+      "facts": [],
+      "connectsTo": ["housing", "output-shaft"],
+      "simplified": "Drawn as a plain ring with no inner detail."
+    }
+  ],
+  "animations": [
+    {
+      "id": "run-main",
+      "clip": "run-main",
+      "name": "Run",
+      "durationSec": 4,
+      "loop": true,
+      "realSpeedNote": "Demo model, not a real machine. Shown: input 1 turn per 2 s."
+    }
+  ],
+  "flows": [],
+  "tour": [
+    {
+      "id": "meet-the-parts",
+      "title": "Meet the parts",
+      "text": "This is a small, made-up gearbox. Its main parts are a box with a lid, two shafts and two gears. Turning goes in at the front and comes out at the back.",
+      "layer": 0
+    },
+    {
+      "id": "the-case",
+      "title": "The case",
+      "text": "The housing and the cover make a closed box. The housing holds the shafts in line. The cover sits on top and keeps the gears inside.",
+      "layer": 0,
+      "focusPartIds": ["housing", "cover"],
+      "highlight": ["housing", "cover"]
+    },
+    {
+      "id": "look-inside",
+      "title": "Look inside",
+      "text": "With the case peeled away, you can see the gears. The small gear sits on the input shaft. The big gear sits on the output shaft. Their teeth fit together between the two shafts.",
+      "layer": 1,
+      "focusPartIds": ["input-gear", "output-gear"],
+      "highlight": ["input-gear", "output-gear"]
+    },
+    {
+      "id": "two-shafts",
+      "title": "Two shafts",
+      "text": "The input shaft sticks out of the front. The output shaft sticks out of the back. Each gear is fixed to its shaft, so they always turn together.",
+      "layer": 1,
+      "focusPartIds": ["input-shaft", "output-shaft"],
+      "highlight": ["input-shaft", "output-shaft"]
+    },
+    {
+      "id": "four-bearings",
+      "title": "Four bearings",
+      "text": "Each shaft passes through two bearings: one in the front wall and one in the back wall. The bearings hold the shafts in place while they turn.",
+      "layer": 1,
+      "xray": true,
+      "focusPartIds": ["bearing-input-front", "bearing-input-back", "bearing-output-front", "bearing-output-back"],
+      "highlight": ["bearing-input-front", "bearing-input-back", "bearing-output-front", "bearing-output-back"]
+    },
+    {
+      "id": "watch-it-run",
+      "title": "Watch it run",
+      "text": "The small gear turns twice while the big gear turns once. The two gears also turn in opposite directions. Watch the flat on each shaft end to count the turns.",
+      "layer": 1,
+      "focusPartIds": ["input-gear", "output-gear"],
+      "play": { "animationId": "run-main", "from": 0, "to": 4, "loop": true }
+    },
+    {
+      "id": "explore-yourself",
+      "title": "Now explore it yourself",
+      "text": "Turn the gearbox, tap any part to read about it, or peel the layers. Then try the challenge to test what you found.",
+      "layer": 0
+    }
+  ],
+  "challenge": [
+    {
+      "id": "find-big-gear",
+      "kind": "find",
+      "prompt": "Tap the gear with 40 teeth.",
+      "answerPartId": "output-gear",
+      "explanation": "The big gear on the output shaft has 40 teeth. The small gear has 20."
+    },
+    {
+      "id": "find-input-shaft",
+      "kind": "find",
+      "prompt": "Tap the shaft where turning comes into the gearbox.",
+      "answerPartId": "input-shaft",
+      "explanation": "The input shaft sticks out of the front. It carries the small gear."
+    },
+    {
+      "id": "turns-of-big-gear",
+      "kind": "choice",
+      "prompt": "The small gear turns 2 times. How many times does the big gear turn?",
+      "options": [
+        { "text": "1 time", "correct": true, "why": "Two turns of the small gear move the big gear on by 40 teeth. That is one full turn." },
+        { "text": "2 times", "correct": false, "why": "That would only happen if both gears had the same number of teeth." },
+        { "text": "4 times", "correct": false, "why": "The big gear has more teeth, so it turns slower, not faster." }
+      ],
+      "explanation": "The big gear has twice as many teeth, so it makes half as many turns."
+    },
+    {
+      "id": "direction-of-big-gear",
+      "kind": "choice",
+      "prompt": "Which way does the big gear turn, compared with the small gear?",
+      "options": [
+        { "text": "The opposite way", "correct": true, "why": "Where the teeth meet, they move together. That makes the two gears turn opposite ways." },
+        { "text": "The same way", "correct": false, "why": "Run the model and watch the two gears: they turn opposite ways." },
+        { "text": "It does not turn", "correct": false, "why": "The small gear's teeth push the big gear's teeth, so the big gear turns." }
+      ],
+      "explanation": "Two gears whose teeth touch, like these, turn in opposite directions."
+    },
+    {
+      "id": "order-of-turning",
+      "kind": "order",
+      "prompt": "Put these in the order the turning passes through the gearbox.",
+      "correctOrder": ["The input shaft turns", "The small gear turns", "The big gear turns", "The output shaft turns"],
+      "explanation": "Turning comes in on the input shaft, goes from the small gear to the big gear, and leaves on the output shaft."
+    },
+    {
+      "id": "find-front-bearing",
+      "kind": "find",
+      "prompt": "Tap the bearing in the front wall that holds the input shaft.",
+      "answerPartId": "bearing-input-front",
+      "explanation": "Each shaft has two bearings. This one is in the front wall, around the input shaft."
+    }
+  ],
+  "article": {
+    "intro": "This gearbox is a small, made-up machine. INSIDE uses it to test the 3D viewer. It has a box with a lid, two shafts and two gears. A small gear with 20 teeth drives a big gear with 40 teeth. Open it up to see why the big gear turns half as fast.",
+    "howItWorks": [
+      "Something turns the input shaft at the front of the gearbox.",
+      "The small gear turns with the input shaft, because it is fixed to it.",
+      "The small gear's teeth push on the big gear's teeth, one tooth at a time.",
+      "The big gear has twice as many teeth, so it turns half as fast, and the other way.",
+      "The output shaft turns with the big gear and carries the slower turning out of the back."
+    ],
+    "keyNumbers": [],
+    "history": "This gearbox is not a real product, so it has no history of its own. INSIDE designed it in 2026 as its first test object. A code script builds it, and every size comes from numbers in that script.",
+    "faq": [
+      {
+        "q": "Is this a real gearbox?",
+        "a": "No. It is a made-up teaching model. Its sizes were chosen to make the parts easy to see."
+      },
+      {
+        "q": "Why does the big gear turn slower?",
+        "a": "It has 40 teeth and the small gear has 20. One turn of the small gear moves the big gear on by only 20 teeth. That is half a turn."
+      },
+      {
+        "q": "Why do the gears turn in opposite directions?",
+        "a": "Their teeth meet between the two shafts. Where they meet, the teeth of both gears move the same way. For that to happen, the gears have to turn opposite ways."
+      }
+    ]
+  },
+  "simplifications": [
+    "This is a made-up teaching model, not a real product. Its sizes were chosen to make the parts easy to see.",
+    "The bearings are drawn as plain rings with no inner detail.",
+    "The model has no bolts, seals or oil, and it does not show how the gears are fixed to the shafts."
+  ],
+  "sources": [],
+  "credits": [
+    {
+      "id": "demo-gearbox-model",
+      "title": "Demo gearbox",
+      "author": "INSIDE",
+      "sourceUrl": "https://github.com/lukamontessori-rgb/INSIDE/tree/main/assets-src/demo-gearbox",
+      "licence": "OWN",
+      "changes": "None. Modelled by INSIDE with build123d.",
+      "creditLine": "Demo gearbox by INSIDE, modelled with build123d."
+    }
+  ],
+  "related": []
+}

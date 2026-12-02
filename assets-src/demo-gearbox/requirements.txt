@@ -1,0 +1,2 @@
+# Python packages for gearbox.py (rule book Part 8.1, way A: Code-CAD).
+build123d==0.13.0
